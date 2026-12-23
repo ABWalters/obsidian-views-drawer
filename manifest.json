@@ -1,0 +1,10 @@
+{
+	"id": "views-drawer",
+	"name": "Views Drawer",
+	"version": "0.1.0",
+	"minAppVersion": "1.10.0",
+	"description": "List your Bases in the left sidebar and jump between them, on desktop and mobile.",
+	"author": "ABWalters",
+	"authorUrl": "https://github.com/ABWalters",
+	"isDesktopOnly": false
+}

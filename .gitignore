@@ -1,0 +1,7 @@
+node_modules
+# Built by `npm run build`; attached to GitHub releases instead.
+main.js
+*.map
+# Obsidian keeps per-plugin data here; never commit it.
+data.json
+.DS_Store

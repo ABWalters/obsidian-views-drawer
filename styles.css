@@ -1,0 +1,8 @@
+/* Most styling comes from Obsidian's own file-tree classes (nav-*, tree-item-*). */
+
+.views-drawer-empty {
+	padding: var(--size-4-3);
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+	line-height: var(--line-height-normal);
+}
