@@ -204,3 +204,12 @@ test('an empty group is kept, and a renamed group keeps its items', () => {
 	);
 	assert.equal(buildLayout(entries, EMPTY_STATE).groups.length, 0);
 });
+
+test('saved groups are kept in the layout when there are no Bases', () => {
+	const grouped = addToGroup(EMPTY_STATE, 'Gone.base', 'Work');
+	const layout = buildLayout([], renameGroup(grouped, 'Work', 'Office'));
+	assert.deepEqual(
+		layout.groups.map(group => [group.name, group.items.length]),
+		[['Office', 0]],
+	);
+});

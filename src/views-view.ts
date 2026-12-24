@@ -118,12 +118,14 @@ export class ViewsView extends ItemView {
 		const scroll = this.pendingScroll ?? this.contentEl.scrollTop;
 		this.pendingScroll = null;
 		this.contentEl.empty();
-		if (entries.length === 0) {
+		// Saved groups stay visible, so they can be renamed or deleted, even with no Bases.
+		const state = this.host.store.state;
+		if (entries.length === 0 && state.groups.length === 0) {
 			this.contentEl.createDiv({ cls: 'views-drawer-empty', text: EMPTY_TEXT });
 			return;
 		}
 
-		const layout = buildLayout(entries, this.host.store.state);
+		const layout = buildLayout(entries, state);
 		const drilled = layout.bases.find(base => base.path === this.drillPath);
 		// Back to the list if the Base was deleted, renamed or hidden while open.
 		if (drilled && drilled.placement !== 'hidden') {
