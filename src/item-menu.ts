@@ -7,6 +7,8 @@ export interface MenuTarget {
 	key: string;
 	kind: 'base' | 'view';
 	placement: Placement;
+	/** Heading that says which item the menu acts on. */
+	title: string;
 }
 
 /** Shows Obsidian's own menu for one Base or view, at a screen position. */
@@ -18,6 +20,8 @@ export function showItemMenu(
 	const pinned = target.placement === 'pinned';
 	const hidden = target.placement === 'hidden';
 	const menu = new Menu();
+
+	menu.addItem(item => item.setTitle(target.title).setIsLabel(true));
 
 	menu.addItem(item =>
 		item

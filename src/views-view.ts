@@ -33,6 +33,11 @@ interface RowOptions {
 	onTap: () => void;
 }
 
+/** A Base's menu heading, with its folder hint when two Bases share the name. */
+function menuTitle(base: BaseRow): string {
+	return base.hint ? `${base.name} · ${base.hint}` : base.name;
+}
+
 /** The sidebar panel that lists Bases and, one level down, their named views. */
 export class ViewsView extends ItemView {
 	private activePath: string | null = null;
@@ -145,7 +150,12 @@ export class ViewsView extends ItemView {
 			name: base.name,
 			flair: base.hint,
 			active: base.path === this.activePath,
-			target: { key: base.key, kind: 'base', placement: base.placement },
+			target: {
+				key: base.key,
+				kind: 'base',
+				placement: base.placement,
+				title: menuTitle(base),
+			},
 			onTap: () => void this.host.openLink(base.key),
 		});
 		// A Base with one view opens straight away. Hidden Bases are not drilled into.
@@ -158,7 +168,12 @@ export class ViewsView extends ItemView {
 		this.createRow(parent, {
 			name: view.view,
 			flair: view.baseLabel,
-			target: { key: view.key, kind: 'view', placement: view.placement },
+			target: {
+				key: view.key,
+				kind: 'view',
+				placement: view.placement,
+				title: `${view.view}, in ${view.baseLabel}`,
+			},
 			onTap: () => void this.host.openLink(view.key),
 		});
 	}
@@ -200,8 +215,9 @@ export class ViewsView extends ItemView {
 		const list = page.createDiv({ cls: 'nav-files-container views-drawer-list' });
 		this.createRow(list, {
 			name: 'Open base',
+			icon: VIEW_ICON,
 			active: base.path === this.activePath,
-			target: { key: base.key, kind: 'base', placement: base.placement },
+			target: { key: base.key, kind: 'base', placement: base.placement, title: menuTitle(base) },
 			onTap: () => void this.host.openLink(base.key),
 		});
 		const views = shownViews(base);
@@ -209,7 +225,12 @@ export class ViewsView extends ItemView {
 			this.createRow(list, {
 				name: view.view,
 				icon: iconForViewType(view.type),
-				target: { key: view.key, kind: 'view', placement: view.placement },
+				target: {
+					key: view.key,
+					kind: 'view',
+					placement: view.placement,
+					title: `${view.view}, in ${view.baseLabel}`,
+				},
 				onTap: () => void this.host.openLink(view.key),
 			});
 		}
