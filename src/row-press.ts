@@ -4,8 +4,8 @@
 
 export interface RowActions {
 	onTap: () => void;
-	/** Opens the item menu at a screen position. */
-	onMenu: (x: number, y: number) => void;
+	/** Opens the item menu at a screen position. Omit it for a row with no menu. */
+	onMenu?: (x: number, y: number) => void;
 }
 
 /** Binds a tap and a menu gesture to a row. */
@@ -21,9 +21,11 @@ export function bindRow(row: HTMLElement, actions: RowActions): void {
 	}, { passive: true });
 
 	row.addEventListener('contextmenu', event => {
+		const onMenu = actions.onMenu;
+		if (!onMenu) return;
 		event.preventDefault(); // Stop the native callout or menu.
 		if (touching) suppress = true;
-		actions.onMenu(event.clientX, event.clientY);
+		onMenu(event.clientX, event.clientY);
 	});
 
 	row.addEventListener('touchend', event => {
