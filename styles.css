@@ -1,8 +1,164 @@
 /* Most styling comes from Obsidian's own file-tree classes (nav-*, tree-item-*). */
 
+/*
+ * Text sits on the same edge as in Obsidian's file explorer. On the list, the Hidden chevron hangs
+ * to its left, in the tree item's own icon gutter.
+ */
 .views-drawer-empty {
-	padding: var(--size-4-3);
+	padding: var(--size-4-3) var(--size-4-2) var(--size-4-3) var(--size-4-6);
 	color: var(--text-muted);
 	font-size: var(--font-ui-small);
 	line-height: var(--line-height-normal);
+}
+
+/* Section headings: "Pinned" and "All Bases". */
+.views-drawer-heading.tree-item-self {
+	margin-top: var(--size-4-2);
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	font-weight: var(--nav-heading-weight);
+}
+
+/* Long presses open the menu, so rows must not show the iOS callout or select text. */
+.views-drawer-row {
+	-webkit-touch-callout: none;
+	user-select: none;
+}
+
+/* Hidden items, shown in the collapsed Hidden group. */
+.views-drawer-muted .tree-item-inner,
+.views-drawer-muted .tree-item-flair {
+	color: var(--text-muted);
+}
+
+/* Names take the free width, so hints and counts line up on the right. */
+.views-drawer-row {
+	align-items: center;
+}
+
+.views-drawer-row .tree-item-inner {
+	flex: 1 1 auto;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* The count button on a Base with several views. Its tap drills in. */
+.views-drawer-count {
+	position: relative;
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: center;
+	gap: var(--size-2-2);
+	min-width: 52px;
+	height: 20px;
+	margin-block: -1px;
+	margin-left: var(--size-4-2);
+	padding: 0 var(--size-4-2);
+	border-radius: var(--radius-l);
+	background: var(--background-modifier-hover);
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	line-height: var(--line-height-tight);
+}
+
+/* Phone rows are taller. The pill grows without making the row taller. */
+.is-mobile .views-drawer-count {
+	height: 28px;
+	margin-block: -4px;
+}
+
+/* Extends the tap target to the full row height and past the pill's edges. */
+.views-drawer-count::before {
+	content: '';
+	position: absolute;
+	inset: -8px -8px -8px -6px;
+}
+
+.views-drawer-row.is-active .views-drawer-count {
+	background: var(--background-primary);
+}
+
+/* The count's negative tap area must not spill into the next row. */
+.views-drawer-row {
+	overflow: hidden;
+}
+
+/* The Hidden group sits under a divider, with its items in line with the other rows. */
+.views-drawer-hidden {
+	margin-top: var(--size-4-2);
+	padding-top: var(--size-4-2);
+	border-top: var(--border-width) solid var(--background-modifier-border);
+}
+
+.views-drawer-hidden > .tree-item-self {
+	color: var(--text-muted);
+}
+
+.views-drawer-hidden > .tree-item-children {
+	margin: 0;
+	padding: 0;
+	border: none;
+}
+
+.views-drawer-count-icon {
+	display: flex;
+}
+
+.views-drawer-count-icon .svg-icon {
+	width: 12px;
+	height: 12px;
+}
+
+/* Drill-in page: back control, Base title, then the Base's views. */
+/* Drill-in page: back control, Base title, then the Base's views. */
+.views-drawer-back.tree-item-self {
+	align-items: center;
+	color: var(--text-accent);
+}
+
+.views-drawer-back .tree-item-icon {
+	color: inherit;
+}
+
+/*
+ * The back chevron, title and view icons share the text edge. Their labels share a second column,
+ * so the icons sit in the flow here, not in the tree item's gutter.
+ */
+.views-drawer-drill .tree-item-self::before {
+	display: none;
+}
+
+.views-drawer-drill .tree-item-self .tree-item-icon {
+	position: static;
+	display: flex;
+	flex: none;
+	width: var(--icon-s);
+	margin: 0 var(--size-4-2) 0 0;
+}
+
+/* Lucide glyphs have blank space inside their box. Shift them so the visible edge lines up. */
+.views-drawer-drill .tree-item-icon .svg-icon {
+	width: var(--icon-s);
+	height: var(--icon-s);
+	transform: translateX(-1.5px);
+}
+
+.views-drawer-drill .views-drawer-back .svg-icon {
+	transform: translateX(-5px);
+}
+
+.views-drawer-title.tree-item-self {
+	margin-block: var(--size-4-2);
+	font-size: var(--font-ui-large);
+	font-weight: var(--font-semibold);
+}
+
+.views-drawer-title-hint {
+	margin-left: var(--size-2-2);
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+	font-weight: var(--font-normal);
 }

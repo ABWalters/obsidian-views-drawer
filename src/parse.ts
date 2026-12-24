@@ -7,8 +7,15 @@ export interface BaseEntry {
 	name: string;
 	/** Parent folder path, or "" for the vault root. */
 	folder: string;
-	/** Names of the views defined in the file, in file order. */
-	views: string[];
+	/** Named views defined in the file, in file order. */
+	views: BaseView[];
+}
+
+export interface BaseView {
+	/** The view name, as used in the "path#name" link. */
+	name: string;
+	/** The YAML `type`, such as "table", "list", "cards" or "map". "" when missing. */
+	type: string;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -20,12 +27,14 @@ function isRecord(value: unknown): value is Record<string, unknown> {
  * A view needs a non-empty `name` to be linked, so unnamed views are skipped.
  * Anything malformed yields an empty list.
  */
-export function viewNamesFrom(data: unknown): string[] {
+export function viewsFrom(data: unknown): BaseView[] {
 	if (!isRecord(data) || !Array.isArray(data.views)) return [];
-	return data.views.flatMap((view: unknown) => {
+	return data.views.flatMap((view: unknown): BaseView[] => {
 		if (!isRecord(view) || typeof view.name !== 'string') return [];
 		const name = view.name.trim();
-		return name ? [name] : [];
+		if (!name) return [];
+		const type = typeof view.type === 'string' ? view.type.trim() : '';
+		return [{ name, type }];
 	});
 }
 
