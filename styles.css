@@ -110,6 +110,20 @@
 	border: none;
 }
 
+/*
+ * A group heading reads as a heading, not a row: smaller and semibold, with a gap above.
+ * The chevron and the left edge stay as they are. Hidden keeps its own styling.
+ */
+.views-drawer-group {
+	margin-top: var(--size-4-2);
+}
+
+.views-drawer-group > .tree-item-self .tree-item-inner {
+	color: var(--text-normal);
+	font-size: var(--font-ui-small);
+	font-weight: var(--font-semibold);
+}
+
 .views-drawer-count-icon {
 	display: flex;
 }
