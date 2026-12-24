@@ -1,20 +1,20 @@
 import { App, Component, Events, TAbstractFile, TFile, TFolder, parseYaml } from 'obsidian';
 import { BASE_EXTENSION } from './constants';
-import { type BaseEntry, sortBases, viewNamesFrom } from './parse';
+import { type BaseEntry, type BaseView, sortBases, viewsFrom } from './parse';
 
 /** Event name fired whenever the set of Bases, or their view names, may have changed. */
 export const INDEX_CHANGED = 'change';
 
 interface CachedViews {
 	mtime: number;
-	views: string[];
+	views: BaseView[];
 }
 
 export function isBaseFile(file: TAbstractFile): file is TFile {
 	return file instanceof TFile && file.extension === BASE_EXTENSION;
 }
 
-/** Lists the vault's Bases and caches each file's view names until it changes. */
+/** Lists the vault's Bases and caches each file's views until it changes. */
 export class BaseIndex extends Events {
 	private readonly cache = new Map<string, CachedViews>();
 
@@ -66,13 +66,13 @@ export class BaseIndex extends Events {
 		};
 	}
 
-	private async viewsOf(file: TFile): Promise<string[]> {
+	private async viewsOf(file: TFile): Promise<BaseView[]> {
 		const cached = this.cache.get(file.path);
 		if (cached && cached.mtime === file.stat.mtime) return cached.views;
 
-		let views: string[] = [];
+		let views: BaseView[] = [];
 		try {
-			views = viewNamesFrom(parseYaml(await this.app.vault.cachedRead(file)));
+			views = viewsFrom(parseYaml(await this.app.vault.cachedRead(file)));
 		} catch {
 			// Malformed YAML or an unreadable file: still list the base, with no views.
 			views = [];

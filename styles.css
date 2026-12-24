@@ -6,3 +6,65 @@
 	font-size: var(--font-ui-small);
 	line-height: var(--line-height-normal);
 }
+
+/* Section headings: "Pinned" and "All Bases". */
+.views-drawer-heading {
+	padding: var(--size-4-3) var(--size-4-2) var(--size-2-1);
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+}
+
+/* Long presses open the menu, so rows must not show the iOS callout or select text. */
+.views-drawer-row {
+	-webkit-touch-callout: none;
+	user-select: none;
+}
+
+/* Hidden items, shown in the collapsed Hidden group. */
+.views-drawer-muted .tree-item-inner,
+.views-drawer-muted .tree-item-flair {
+	color: var(--text-muted);
+}
+
+/* The count button on a Base with several views. Its tap drills in. */
+.views-drawer-count {
+	display: flex;
+	align-items: center;
+	gap: var(--size-2-1);
+	margin-left: var(--size-2-2);
+	padding: var(--size-2-1) var(--size-4-2);
+	border-radius: var(--radius-m);
+	background: var(--background-modifier-hover);
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	line-height: var(--line-height-tight);
+}
+
+.views-drawer-count-icon .svg-icon {
+	width: 12px;
+	height: 12px;
+}
+
+/* Drill-in page: back control, Base title, then the Base's views. */
+.views-drawer-back {
+	gap: var(--size-2-2);
+	color: var(--text-accent);
+}
+
+.views-drawer-back-icon .svg-icon {
+	width: 14px;
+	height: 14px;
+}
+
+.views-drawer-title {
+	padding: var(--size-4-2) var(--size-4-3) var(--size-4-3);
+	font-size: var(--font-ui-large);
+	font-weight: var(--font-semibold);
+}
+
+.views-drawer-title-hint {
+	margin-left: var(--size-2-2);
+	color: var(--text-muted);
+	font-size: var(--font-ui-small);
+	font-weight: var(--font-normal);
+}
