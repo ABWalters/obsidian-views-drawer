@@ -1,18 +1,26 @@
-import { Platform, Plugin, WorkspaceMobileDrawer } from 'obsidian';
-import { BASE_EXTENSION, VIEW_TYPE } from './constants';
+import { Notice, Platform, Plugin, WorkspaceMobileDrawer } from 'obsidian';
+import { BASE_EXTENSION, UNREADABLE_TEXT, VIEW_TYPE } from './constants';
 import { BaseIndex } from './base-index';
 import { DrawerStore } from './drawer-store';
-import { stateFrom } from './drawer-state';
+import { type DrawerState, stateFrom } from './drawer-state';
 import { PendingDrops } from './pending-drops';
+import { reloadOutcome, startupOutcome } from './load-outcome';
 import { ViewsView, type ViewsHost } from './views-view';
 
 export default class ViewsDrawerPlugin extends Plugin implements ViewsHost {
 	readonly index = new BaseIndex(this.app);
 	store!: DrawerStore;
 	private pendingDrops!: PendingDrops;
+	/** True while data.json exists but could not be read. Saving would erase it, so it stops. */
+	private saveBlocked = false;
 
 	async onload(): Promise<void> {
-		this.store = new DrawerStore(data => this.saveData(data), stateFrom(await this.loadData()));
+		const loaded: unknown = await this.loadData();
+		const dataPath = `${this.manifest.dir ?? ''}/data.json`;
+		const fileExists = await this.app.vault.adapter.exists(dataPath);
+		this.saveBlocked = startupOutcome(loaded, fileExists) === 'unreadable';
+		if (this.saveBlocked) new Notice(UNREADABLE_TEXT);
+		this.store = new DrawerStore(data => this.save(data), stateFrom(loaded));
 		this.pendingDrops = new PendingDrops(
 			path => this.app.vault.getAbstractFileByPath(path) !== null,
 			path => this.store.dropPath(path),
@@ -36,9 +44,20 @@ export default class ViewsDrawerPlugin extends Plugin implements ViewsHost {
 		this.pendingDrops.clear();
 	}
 
-	/** Called when data.json changes outside this plugin, such as by sync. Adopts the new data. */
+	/**
+	 * Called when data.json changes outside this plugin, such as by sync. Adopts the new data.
+	 * A file that cannot be read is ignored, so the plugin keeps its state.
+	 */
 	onExternalSettingsChange(): void {
-		void this.loadData().then(data => this.store.reload(stateFrom(data)));
+		void this.loadData().then(data => {
+			if (reloadOutcome(data) === 'ignore') return;
+			this.saveBlocked = false;
+			this.store.reload(stateFrom(data));
+		});
+	}
+
+	private async save(data: DrawerState): Promise<void> {
+		if (!this.saveBlocked) await this.saveData(data);
 	}
 
 	/** Opens a link in the main area, or in a new tab. The drawer is not a target. */

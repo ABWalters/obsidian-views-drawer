@@ -55,6 +55,8 @@ Saved data (plugin data, `data.json`) holds two lists of keys, and the groups:
 A key is a Base path, or a Base path and a view name joined by `#`. An item is in at most one
 group. Which groups are open is kept on each device, not in `data.json`.
 
+Update Views Drawer on every device before you create groups.
+
 ## Install with BRAT
 
 This plugin is not in Obsidian's community plugin list. Install it with
