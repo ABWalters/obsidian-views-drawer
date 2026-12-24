@@ -4,6 +4,7 @@ import {
 	type Placement,
 	dropPath,
 	renamePath,
+	sameState,
 	withPlacement,
 } from './drawer-state';
 
@@ -35,6 +36,16 @@ export class DrawerStore extends Events {
 
 	dropPath(path: string): void {
 		this.update(dropPath(this.state, path));
+	}
+
+	/**
+	 * Replaces the state with data saved elsewhere, such as by sync. Does not save, so the
+	 * file that changed is not written back.
+	 */
+	reload(state: DrawerState): void {
+		if (sameState(state, this.state)) return;
+		this.state = state;
+		this.trigger(STATE_CHANGED);
 	}
 
 	private update(next: DrawerState): void {

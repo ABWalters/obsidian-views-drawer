@@ -80,14 +80,17 @@ export function dropPath(state: DrawerState, path: string): DrawerState {
 	return mapKeys(state, key => (belongsTo(key, path) ? null : key));
 }
 
+/** True when both states hold the same keys in the same order. */
+export function sameState(a: DrawerState, b: DrawerState): boolean {
+	const same = (x: readonly string[], y: readonly string[]) =>
+		x.length === y.length && x.every((key, i) => key === y[i]);
+	return same(a.pinned, b.pinned) && same(a.hidden, b.hidden);
+}
+
 /** Applies `change` to each key. A null result removes the key. */
 function mapKeys(state: DrawerState, change: (key: string) => string | null): DrawerState {
 	const map = (keys: readonly string[]) =>
 		uniqueStrings(keys.map(key => change(key) ?? undefined));
-	const pinned = map(state.pinned);
-	const hidden = map(state.hidden);
-	const same = (a: readonly string[], b: readonly string[]) =>
-		a.length === b.length && a.every((key, i) => key === b[i]);
-	if (same(pinned, state.pinned) && same(hidden, state.hidden)) return state;
-	return { pinned, hidden };
+	const next = { pinned: map(state.pinned), hidden: map(state.hidden) };
+	return sameState(next, state) ? state : next;
 }

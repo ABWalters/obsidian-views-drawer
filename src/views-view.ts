@@ -94,10 +94,11 @@ export class ViewsView extends ItemView {
 
 		const layout = buildLayout(entries, this.host.store.state);
 		const drilled = layout.bases.find(base => base.path === this.drillPath);
-		if (drilled) {
+		// Back to the list if the Base was deleted, renamed or hidden while open.
+		if (drilled && drilled.placement !== 'hidden') {
 			this.renderDrill(drilled);
 		} else {
-			this.drillPath = null; // The Base was deleted or renamed while open.
+			this.drillPath = null;
 			this.renderList(layout);
 		}
 		this.contentEl.scrollTop = scroll;

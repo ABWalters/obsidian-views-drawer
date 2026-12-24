@@ -1,13 +1,6 @@
-// Tap and menu gestures for one row. Obsidian's typings have no long-press event, and
-// iOS WKWebView may not send `contextmenu` on a long press, so touch uses its own timer.
-
-/** How long a finger must rest before the menu opens. */
-export const LONG_PRESS_MS = 500;
-/**
- * Ignores a second open within this window. A browser's own `contextmenu` can follow
- * our long-press timer for the same press, and that must not open a second menu.
- */
-const REOPEN_GUARD_MS = 800;
+// Tap and menu gestures for one row. The menu opens on `contextmenu`, which is a right-click on
+// desktop and a long press on touch devices. The tap that a touch long press can still produce
+// is suppressed, so the Base is not opened as well.
 
 export interface RowActions {
 	onTap: () => void;
@@ -15,62 +8,37 @@ export interface RowActions {
 	onMenu: (x: number, y: number) => void;
 }
 
-/**
- * Binds a tap and a menu gesture to a row. A right-click (desktop) or a long press (touch)
- * opens the menu. A long press never also counts as a tap.
- */
+/** Binds a tap and a menu gesture to a row. */
 export function bindRow(row: HTMLElement, actions: RowActions): void {
-	let timer: number | undefined;
-	// Set when a long press opened the menu. The tap that may follow is ignored.
-	let pressed = false;
-	let lastOpen = 0;
+	// True from touchstart until touchend or touchcancel.
+	let touching = false;
+	// Set when a touch-started contextmenu opened the menu. The click that may follow is ignored.
+	let suppress = false;
 
-	const open = (x: number, y: number) => {
-		const now = Date.now();
-		if (now - lastOpen < REOPEN_GUARD_MS) return;
-		lastOpen = now;
-		actions.onMenu(x, y);
-	};
-	const cancel = () => {
-		window.clearTimeout(timer);
-		timer = undefined;
-	};
-
-	row.addEventListener(
-		'touchstart',
-		event => {
-			cancel();
-			pressed = false;
-			const touch = event.touches[0];
-			if (!touch || event.touches.length > 1) return;
-			timer = window.setTimeout(() => {
-				timer = undefined;
-				pressed = true;
-				open(touch.clientX, touch.clientY);
-			}, LONG_PRESS_MS);
-		},
-		{ passive: true },
-	);
-	// Moving the finger is a scroll, not a press.
-	row.addEventListener('touchmove', cancel, { passive: true });
-	row.addEventListener('touchcancel', () => {
-		cancel();
-		pressed = false;
-	});
-	row.addEventListener('touchend', event => {
-		cancel();
-		// Stop the synthetic click that would follow a long press.
-		if (pressed) event.preventDefault();
-	});
+	row.addEventListener('touchstart', () => {
+		touching = true;
+		suppress = false;
+	}, { passive: true });
 
 	row.addEventListener('contextmenu', event => {
-		event.preventDefault();
-		open(event.clientX, event.clientY);
+		event.preventDefault(); // Stop the native callout or menu.
+		if (touching) suppress = true;
+		actions.onMenu(event.clientX, event.clientY);
+	});
+
+	row.addEventListener('touchend', event => {
+		touching = false;
+		if (suppress) event.preventDefault(); // Stop the synthetic click after a long press.
+	});
+
+	row.addEventListener('touchcancel', () => {
+		touching = false;
+		suppress = false;
 	});
 
 	row.addEventListener('click', () => {
-		if (pressed) {
-			pressed = false;
+		if (suppress) {
+			suppress = false;
 			return;
 		}
 		actions.onTap();

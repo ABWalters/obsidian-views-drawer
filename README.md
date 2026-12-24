@@ -23,7 +23,10 @@ desktop and on mobile, where the panel appears in the left drawer.
 - Each item is pinned, hidden, or neither. Pinning an item unhides it, and hiding it unpins it.
 - The open Base is highlighted.
 - The list updates when Bases are created, renamed, deleted or edited.
-- Pins and hidden items follow Base and folder renames. They are removed when a Base is deleted.
+- Pins and hidden items follow Base and folder renames. They are removed when a Base stays
+  deleted for 10 seconds. A file that is deleted and created again, as some sync tools do, keeps
+  its pins.
+- Changes to `data.json` from sync are picked up without a restart.
 - The panel is added to the left sidebar on startup. Use the **Open Views** command to show it again.
 
 Saved data (plugin data, `data.json`) holds two lists of keys:

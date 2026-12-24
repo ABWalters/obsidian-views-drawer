@@ -1,16 +1,25 @@
 import { Platform, Plugin, WorkspaceMobileDrawer } from 'obsidian';
-import { VIEW_TYPE } from './constants';
+import { BASE_EXTENSION, VIEW_TYPE } from './constants';
 import { BaseIndex } from './base-index';
 import { DrawerStore } from './drawer-store';
 import { stateFrom } from './drawer-state';
+import { PendingDrops } from './pending-drops';
 import { ViewsView, type ViewsHost } from './views-view';
 
 export default class ViewsDrawerPlugin extends Plugin implements ViewsHost {
 	readonly index = new BaseIndex(this.app);
 	store!: DrawerStore;
+	private pendingDrops!: PendingDrops;
 
 	async onload(): Promise<void> {
 		this.store = new DrawerStore(data => this.saveData(data), stateFrom(await this.loadData()));
+		this.pendingDrops = new PendingDrops(
+			path => this.app.vault.getAbstractFileByPath(path) !== null,
+			path => this.store.dropPath(path),
+		);
+
+		// Registered here, not after layout, so no early rename or delete is missed.
+		this.followRenames();
 
 		this.registerView(VIEW_TYPE, leaf => new ViewsView(leaf, this));
 
@@ -21,6 +30,15 @@ export default class ViewsDrawerPlugin extends Plugin implements ViewsHost {
 		});
 
 		this.app.workspace.onLayoutReady(() => void this.placeViewsLeaf());
+	}
+
+	onunload(): void {
+		this.pendingDrops.clear();
+	}
+
+	/** Called when data.json changes outside this plugin, such as by sync. Adopts the new data. */
+	onExternalSettingsChange(): void {
+		void this.loadData().then(data => this.store.reload(stateFrom(data)));
 	}
 
 	/** Opens a link in the main area, or in a new tab. The drawer is not a target. */
@@ -35,18 +53,21 @@ export default class ViewsDrawerPlugin extends Plugin implements ViewsHost {
 	private async placeViewsLeaf(): Promise<void> {
 		// ensureSideLeaf returns the existing leaf after a reload, so nothing is duplicated.
 		await this.app.workspace.ensureSideLeaf(VIEW_TYPE, 'left', { active: false, reveal: false });
-		// Register vault listeners after layout is ready, so startup creates do not flood them.
+		// Register index listeners after layout is ready, so startup creates do not flood them.
 		this.index.attach(this);
-		this.followRenames();
 	}
 
-	/** Moves and drops saved keys when Bases are renamed or deleted. */
+	/** Moves saved keys on rename. Drops them on delete, once the path stays missing. */
 	private followRenames(): void {
 		const { vault } = this.app;
 		this.registerEvent(
 			vault.on('rename', (file, oldPath) => this.store.renamePath(oldPath, file.path)),
 		);
-		this.registerEvent(vault.on('delete', file => this.store.dropPath(file.path)));
+		this.registerEvent(
+			vault.on('delete', file => {
+				if (file.path.endsWith(`.${BASE_EXTENSION}`)) this.pendingDrops.schedule(file.path);
+			}),
+		);
 	}
 
 	private async revealViews(): Promise<void> {
