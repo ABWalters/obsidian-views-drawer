@@ -1,7 +1,7 @@
 /* Most styling comes from Obsidian's own file-tree classes (nav-*, tree-item-*). */
 
 /*
- * Text sits on the same edge as in Obsidian's file explorer. Chevrons and view type icons hang
+ * Text sits on the same edge as in Obsidian's file explorer. On the list, the Hidden chevron hangs
  * to its left, in the tree item's own icon gutter.
  */
 .views-drawer-empty {
@@ -123,9 +123,31 @@
 	color: inherit;
 }
 
+/*
+ * The back chevron, title and view icons share the text edge. Their labels share a second column,
+ * so the icons sit in the flow here, not in the tree item's gutter.
+ */
+.views-drawer-drill .tree-item-self::before {
+	display: none;
+}
+
+.views-drawer-drill .tree-item-self .tree-item-icon {
+	position: static;
+	display: flex;
+	flex: none;
+	width: var(--icon-s);
+	margin: 0 var(--size-4-2) 0 0;
+}
+
+/* Lucide glyphs have blank space inside their box. Shift them so the visible edge lines up. */
 .views-drawer-drill .tree-item-icon .svg-icon {
-	width: var(--icon-xs);
-	height: var(--icon-xs);
+	width: var(--icon-s);
+	height: var(--icon-s);
+	transform: translateX(-1.5px);
+}
+
+.views-drawer-drill .views-drawer-back .svg-icon {
+	transform: translateX(-5px);
 }
 
 .views-drawer-title.tree-item-self {
