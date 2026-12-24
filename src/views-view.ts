@@ -128,12 +128,12 @@ export class ViewsView extends ItemView {
 	}
 
 	private renderList(layout: DrawerLayout): void {
-		const list = this.contentEl.createDiv({ cls: 'nav-files-container views-drawer-list' });
+		const list = this.contentEl.createDiv({ cls: 'views-drawer-list' });
 		if (layout.pinned.length > 0) {
-			list.createDiv({ cls: 'views-drawer-heading', text: 'Pinned' });
+			this.createLabel(list, 'views-drawer-heading', 'Pinned');
 			for (const row of layout.pinned) this.renderItem(list, row);
 			if (layout.all.length > 0) {
-				list.createDiv({ cls: 'views-drawer-heading', text: 'All Bases' });
+				this.createLabel(list, 'views-drawer-heading', 'All Bases');
 			}
 		}
 		for (const base of layout.all) this.renderBase(list, base);
@@ -203,16 +203,17 @@ export class ViewsView extends ItemView {
 	private renderDrill(base: BaseRow): void {
 		const page = this.contentEl.createDiv({ cls: 'views-drawer-drill' });
 
-		const back = page.createDiv({ cls: 'tree-item-self is-clickable views-drawer-back' });
-		setIcon(back.createDiv({ cls: 'views-drawer-back-icon' }), 'chevron-left');
-		back.createSpan({ text: 'All Bases' });
+		const back = page.createDiv({
+			cls: 'tree-item-self is-clickable mod-collapsible views-drawer-back',
+		});
+		setIcon(back.createDiv({ cls: 'tree-item-icon' }), 'chevron-left');
+		back.createDiv({ cls: 'tree-item-inner', text: 'All Bases' });
 		back.addEventListener('click', () => this.closeDrill());
 
-		const title = page.createDiv({ cls: 'views-drawer-title' });
-		title.setText(base.name);
+		const title = this.createLabel(page, 'views-drawer-title', base.name);
 		if (base.hint) title.createSpan({ cls: 'views-drawer-title-hint', text: base.hint });
 
-		const list = page.createDiv({ cls: 'nav-files-container views-drawer-list' });
+		const list = page.createDiv({ cls: 'views-drawer-list' });
 		this.createRow(list, {
 			name: 'Open base',
 			icon: VIEW_ICON,
@@ -240,6 +241,12 @@ export class ViewsView extends ItemView {
 				text: 'All views in this Base are hidden. Unhide them under Hidden.',
 			});
 		}
+	}
+
+	/** A heading or title. It is a tree row, so its text lines up with the rows' text. */
+	private createLabel(parent: HTMLElement, cls: string, text: string): HTMLElement {
+		const label = parent.createDiv({ cls: `tree-item-self ${cls}` });
+		return label.createDiv({ cls: 'tree-item-inner', text });
 	}
 
 	/** Creates one row. Tap and long-press (or right-click) are wired here. */

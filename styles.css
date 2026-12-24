@@ -1,17 +1,22 @@
 /* Most styling comes from Obsidian's own file-tree classes (nav-*, tree-item-*). */
 
+/*
+ * Text sits on the same edge as in Obsidian's file explorer. Chevrons and view type icons hang
+ * to its left, in the tree item's own icon gutter.
+ */
 .views-drawer-empty {
-	padding: var(--size-4-3);
+	padding: var(--size-4-3) var(--size-4-2) var(--size-4-3) var(--size-4-6);
 	color: var(--text-muted);
 	font-size: var(--font-ui-small);
 	line-height: var(--line-height-normal);
 }
 
 /* Section headings: "Pinned" and "All Bases". */
-.views-drawer-heading {
-	padding: var(--size-4-3) var(--size-4-2) var(--size-2-1);
+.views-drawer-heading.tree-item-self {
+	margin-top: var(--size-4-2);
 	color: var(--text-muted);
 	font-size: var(--font-ui-smaller);
+	font-weight: var(--nav-heading-weight);
 }
 
 /* Long presses open the menu, so rows must not show the iOS callout or select text. */
@@ -108,39 +113,23 @@
 }
 
 /* Drill-in page: back control, Base title, then the Base's views. */
-/* Drill-in rows share one left edge with the title, with the icon in the flow. */
-.views-drawer-drill .tree-item-self {
+/* Drill-in page: back control, Base title, then the Base's views. */
+.views-drawer-back.tree-item-self {
 	align-items: center;
-	gap: var(--size-4-2);
-	padding-inline-start: var(--size-4-3);
-}
-
-.views-drawer-drill .tree-item-self::before {
-	display: none;
-}
-
-.views-drawer-drill .views-drawer-list {
-	padding-inline: 0;
-}
-
-.views-drawer-drill .views-drawer-row .tree-item-icon {
-	position: static;
-	display: flex;
-	flex: none;
-	margin: 0;
-}
-
-.views-drawer-back {
 	color: var(--text-accent);
 }
 
-.views-drawer-back-icon .svg-icon {
-	width: 14px;
-	height: 14px;
+.views-drawer-back .tree-item-icon {
+	color: inherit;
 }
 
-.views-drawer-title {
-	padding: var(--size-4-2) var(--size-4-3) var(--size-4-3);
+.views-drawer-drill .tree-item-icon .svg-icon {
+	width: var(--icon-xs);
+	height: var(--icon-xs);
+}
+
+.views-drawer-title.tree-item-self {
+	margin-block: var(--size-4-2);
 	font-size: var(--font-ui-large);
 	font-weight: var(--font-semibold);
 }
