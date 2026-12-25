@@ -1,6 +1,6 @@
 {
 	"name": "obsidian-views-drawer",
-	"version": "0.2.0",
+	"version": "0.3.0",
 	"description": "Obsidian plugin that lists Bases in the left sidebar.",
 	"main": "main.js",
 	"type": "module",
