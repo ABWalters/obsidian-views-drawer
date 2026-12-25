@@ -19,6 +19,7 @@ test('stateFrom keeps string keys and ignores other saved fields', () => {
 	assert.deepEqual(stateFrom(saved), {
 		pinned: ['a.base', 'b.base#Open'],
 		hidden: ['c.base'],
+		groups: [],
 	});
 	assert.deepEqual(stateFrom('junk'), EMPTY_STATE);
 });
@@ -56,16 +57,18 @@ test('renamePath moves a Base key and its view keys, and leaves similar paths al
 	const state = {
 		pinned: [itemKey('Old/Tasks.base', 'Today')],
 		hidden: ['Old/Tasks.base', 'Old/Tasks.base.bak'],
+		groups: [],
 	};
 	const renamed = renamePath(state, 'Old/Tasks.base', 'New/Tasks.base');
 	assert.deepEqual(renamed, {
 		pinned: ['New/Tasks.base#Today'],
 		hidden: ['New/Tasks.base', 'Old/Tasks.base.bak'],
+		groups: [],
 	});
 });
 
 test('renamePath returns the same state when no key matches', () => {
-	const state = { pinned: ['a.base'], hidden: [] };
+	const state = { pinned: ['a.base'], hidden: [], groups: [] };
 	assert.equal(renamePath(state, 'b.base', 'c.base'), state);
 });
 
@@ -73,10 +76,60 @@ test('dropPath removes a deleted Base and all of its views', () => {
 	const state = {
 		pinned: ['a.base#One', 'a.base.bak'],
 		hidden: ['a.base', 'b.base#Two'],
+		groups: [],
 	};
 	assert.deepEqual(dropPath(state, 'a.base'), {
 		pinned: ['a.base.bak'],
 		hidden: ['b.base#Two'],
+		groups: [],
 	});
 	assert.equal(dropPath(state, 'missing.base'), state);
+});
+
+test('stateFrom reads groups, skipping blank and repeated names', () => {
+	const state = stateFrom({
+		groups: [
+			{ name: ' Work ', items: ['a.base', 'b.base#Open'] },
+			{ name: 'work', items: ['c.base'] },
+			{ name: '   ', items: ['d.base'] },
+			'junk',
+			{ name: 'Home', items: [] },
+		],
+	});
+	assert.deepEqual(state.groups, [
+		{ name: 'Work', items: ['a.base', 'b.base#Open'] },
+		{ name: 'Home', items: [] },
+	]);
+});
+
+test('a key listed in two groups stays in the first one', () => {
+	const state = stateFrom({
+		groups: [
+			{ name: 'One', items: ['a.base'] },
+			{ name: 'Two', items: ['a.base', 'b.base'] },
+		],
+	});
+	assert.deepEqual(state.groups, [
+		{ name: 'One', items: ['a.base'] },
+		{ name: 'Two', items: ['b.base'] },
+	]);
+});
+
+test('renamePath and dropPath update group items and keep empty groups', () => {
+	const state = {
+		pinned: [],
+		hidden: [],
+		groups: [
+			{ name: 'Work', items: ['Old/Tasks.base', 'Old/Tasks.base#Today'] },
+			{ name: 'Empty', items: [] },
+		],
+	};
+	assert.deepEqual(renamePath(state, 'Old/Tasks.base', 'New/Tasks.base').groups, [
+		{ name: 'Work', items: ['New/Tasks.base', 'New/Tasks.base#Today'] },
+		{ name: 'Empty', items: [] },
+	]);
+	assert.deepEqual(dropPath(state, 'Old/Tasks.base').groups, [
+		{ name: 'Work', items: [] },
+		{ name: 'Empty', items: [] },
+	]);
 });

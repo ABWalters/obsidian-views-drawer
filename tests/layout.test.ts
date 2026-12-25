@@ -1,7 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { BaseEntry } from '../src/parse.ts';
-import { type DrawerState, EMPTY_STATE, itemKey } from '../src/drawer-state.ts';
+import {
+	type DrawerState,
+	EMPTY_STATE,
+	itemKey,
+	withPlacement,
+} from '../src/drawer-state.ts';
+import { addToGroup, renameGroup } from '../src/groups.ts';
 import { buildLayout, hintsFor, shownViews } from '../src/layout.ts';
 
 const tasks: BaseEntry = {
@@ -137,4 +143,73 @@ test('a clashing Base shows its hint on its row and in its pinned view label', (
 	);
 	assert.equal(layout.all.find(b => b.path === home.path)?.hint, 'Home');
 	assert.equal(layout.pinned[0]?.kind === 'view' && layout.pinned[0].baseLabel, 'Projects · Work');
+});
+
+test('groups keep their order, and their items are sorted A to Z', () => {
+	let grouped = addToGroup(EMPTY_STATE, 'Notes.base', 'Zeta');
+	grouped = addToGroup(grouped, itemKey(tasks.path, 'Week'), 'Alpha');
+	grouped = addToGroup(grouped, tasks.path, 'Alpha');
+	const layout = buildLayout(entries, grouped);
+	assert.deepEqual(
+		layout.groups.map(group => group.name),
+		['Zeta', 'Alpha'],
+	);
+	assert.deepEqual(
+		layout.groups[1]?.items.map(row => row.key),
+		[tasks.path, itemKey(tasks.path, 'Week')],
+	);
+	assert.deepEqual(layout.all, []);
+});
+
+test('a grouped view is listed in its group with its Base name, and stays in its Base', () => {
+	const grouped = addToGroup(EMPTY_STATE, itemKey(tasks.path, 'Today'), 'Work');
+	const layout = buildLayout(entries, grouped);
+	const [row] = layout.groups[0]?.items ?? [];
+	assert.equal(row?.kind === 'view' && row.baseLabel, 'Tasks');
+	const base = layout.bases.find(b => b.path === tasks.path);
+	assert.equal(base && shownViews(base).length, 2);
+});
+
+test('pinned and hidden items leave their group, and return to it when unpinned', () => {
+	const grouped = addToGroup(EMPTY_STATE, 'Notes.base', 'Work');
+	const pinned = withPlacement(grouped, 'Notes.base', 'pinned');
+	assert.deepEqual(buildLayout(entries, pinned).groups[0]?.items, []);
+	assert.deepEqual(
+		buildLayout(entries, pinned).pinned.map(row => row.key),
+		['Notes.base'],
+	);
+
+	const hidden = withPlacement(grouped, 'Notes.base', 'hidden');
+	assert.deepEqual(buildLayout(entries, hidden).groups[0]?.items, []);
+
+	const back = withPlacement(hidden, 'Notes.base', 'none');
+	assert.deepEqual(
+		buildLayout(entries, back).groups[0]?.items.map(row => row.key),
+		['Notes.base'],
+	);
+});
+
+test('a grouped view of a hidden Base is not listed in its group', () => {
+	const grouped = addToGroup(EMPTY_STATE, itemKey(tasks.path, 'Week'), 'Work');
+	const layout = buildLayout(entries, withPlacement(grouped, tasks.path, 'hidden'));
+	assert.deepEqual(layout.groups[0]?.items, []);
+});
+
+test('an empty group is kept, and a renamed group keeps its items', () => {
+	const grouped = renameGroup(addToGroup(EMPTY_STATE, 'Notes.base', 'Work'), 'Work', 'Office');
+	const layout = buildLayout(entries, grouped);
+	assert.deepEqual(
+		layout.groups.map(group => [group.name, group.items.length]),
+		[['Office', 1]],
+	);
+	assert.equal(buildLayout(entries, EMPTY_STATE).groups.length, 0);
+});
+
+test('saved groups are kept in the layout when there are no Bases', () => {
+	const grouped = addToGroup(EMPTY_STATE, 'Gone.base', 'Work');
+	const layout = buildLayout([], renameGroup(grouped, 'Work', 'Office'));
+	assert.deepEqual(
+		layout.groups.map(group => [group.name, group.items.length]),
+		[['Office', 0]],
+	);
 });

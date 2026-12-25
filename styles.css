@@ -19,8 +19,11 @@
 	font-weight: var(--nav-heading-weight);
 }
 
-/* Long presses open the menu, so rows must not show the iOS callout or select text. */
-.views-drawer-row {
+/*
+ * Long presses open the menu, so rows and group headings must not show the iOS callout
+ * or select text.
+ */
+.views-drawer-press {
 	-webkit-touch-callout: none;
 	user-select: none;
 }
@@ -97,10 +100,28 @@
 	color: var(--text-muted);
 }
 
-.views-drawer-hidden > .tree-item-children {
+/*
+ * Group and Hidden sections keep their items on the same edge as the other rows, so the
+ * folder indent that Obsidian adds to nested children is removed.
+ */
+.views-drawer-folder > .tree-item-children {
 	margin: 0;
 	padding: 0;
 	border: none;
+}
+
+/*
+ * A group heading reads as a heading, not a row: smaller and semibold, with a gap above.
+ * The chevron and the left edge stay as they are. Hidden keeps its own styling.
+ */
+.views-drawer-group {
+	margin-top: var(--size-4-2);
+}
+
+.views-drawer-group > .tree-item-self .tree-item-inner {
+	color: var(--text-normal);
+	font-size: var(--font-ui-small);
+	font-weight: var(--font-semibold);
 }
 
 .views-drawer-count-icon {

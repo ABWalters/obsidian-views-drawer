@@ -1,10 +1,12 @@
-import { ItemView, WorkspaceLeaf, setIcon } from 'obsidian';
-import { EMPTY_TEXT, VIEW_ICON, VIEW_TITLE, VIEW_TYPE } from './constants';
+import { App, ItemView, WorkspaceLeaf, setIcon } from 'obsidian';
+import { EMPTY_TEXT, OPEN_GROUPS_KEY, VIEW_ICON, VIEW_TITLE, VIEW_TYPE } from './constants';
 import { type BaseIndex, INDEX_CHANGED } from './base-index';
 import { type DrawerStore, STATE_CHANGED } from './drawer-store';
+import { GroupDisclosure } from './group-disclosure';
 import {
 	type BaseRow,
 	type DrawerLayout,
+	type GroupRow,
 	type ItemRow,
 	type ViewRow,
 	buildLayout,
@@ -12,10 +14,12 @@ import {
 	shownViews,
 } from './layout';
 import { type MenuTarget, showItemMenu } from './item-menu';
+import { showGroupMenu } from './group-menu';
 import { bindRow } from './row-press';
 
 /** What the view needs from the plugin. Keeps the view free of plugin wiring. */
 export interface ViewsHost {
+	readonly app: App;
 	readonly index: BaseIndex;
 	readonly store: DrawerStore;
 	/** Opens a link such as "Folder/Tasks.base" or "Folder/Tasks.base#View name". */
@@ -33,9 +37,25 @@ interface RowOptions {
 	onTap: () => void;
 }
 
+interface FolderOptions {
+	cls: string;
+	title: string;
+	open: boolean;
+	/** Text shown on the right. Omit it for none. */
+	count?: number;
+	onToggle: () => void;
+	onMenu?: (x: number, y: number) => void;
+}
+
 /** A Base's menu heading, with its folder hint when two Bases share the name. */
 function menuTitle(base: BaseRow): string {
 	return base.hint ? `${base.name} · ${base.hint}` : base.name;
+}
+
+/** The heading of the ungrouped Bases. Groups exist: "Other Bases". None: the old labels. */
+function ungroupedLabel(layout: DrawerLayout): string | null {
+	if (layout.groups.length > 0) return 'Other Bases';
+	return layout.pinned.length > 0 ? 'All Bases' : null;
 }
 
 /** The sidebar panel that lists Bases and, one level down, their named views. */
@@ -44,6 +64,8 @@ export class ViewsView extends ItemView {
 	/** The Base shown on the drill-in page, or null for the list. */
 	private drillPath: string | null = null;
 	private hiddenOpen = false;
+	/** Which user groups are open on this device. Set in onOpen. */
+	private disclosure!: GroupDisclosure;
 	/** Scroll position to apply after the next render. Null keeps the current one. */
 	private pendingScroll: number | null = null;
 	/** Scroll position of the list, saved when the drill-in page opens. */
@@ -72,6 +94,10 @@ export class ViewsView extends ItemView {
 	async onOpen(): Promise<void> {
 		this.contentEl.addClass('views-drawer');
 		this.activePath = this.app.workspace.getActiveFile()?.path ?? null;
+		this.disclosure = new GroupDisclosure({
+			load: () => this.app.loadLocalStorage(OPEN_GROUPS_KEY),
+			save: names => this.app.saveLocalStorage(OPEN_GROUPS_KEY, names),
+		});
 		this.registerEvent(this.host.index.on(INDEX_CHANGED, () => void this.render()));
 		this.registerEvent(this.host.store.on(STATE_CHANGED, () => void this.render()));
 		this.registerEvent(
@@ -92,12 +118,14 @@ export class ViewsView extends ItemView {
 		const scroll = this.pendingScroll ?? this.contentEl.scrollTop;
 		this.pendingScroll = null;
 		this.contentEl.empty();
-		if (entries.length === 0) {
+		// Saved groups stay visible, so they can be renamed or deleted, even with no Bases.
+		const state = this.host.store.state;
+		if (entries.length === 0 && state.groups.length === 0) {
 			this.contentEl.createDiv({ cls: 'views-drawer-empty', text: EMPTY_TEXT });
 			return;
 		}
 
-		const layout = buildLayout(entries, this.host.store.state);
+		const layout = buildLayout(entries, state);
 		const drilled = layout.bases.find(base => base.path === this.drillPath);
 		// Back to the list if the Base was deleted, renamed or hidden while open.
 		if (drilled && drilled.placement !== 'hidden') {
@@ -127,15 +155,20 @@ export class ViewsView extends ItemView {
 		void this.render();
 	}
 
+	private toggleGroup(name: string): void {
+		this.disclosure.toggle(name);
+		void this.render();
+	}
+
 	private renderList(layout: DrawerLayout): void {
 		const list = this.contentEl.createDiv({ cls: 'views-drawer-list' });
 		if (layout.pinned.length > 0) {
 			this.createLabel(list, 'views-drawer-heading', 'Pinned');
 			for (const row of layout.pinned) this.renderItem(list, row);
-			if (layout.all.length > 0) {
-				this.createLabel(list, 'views-drawer-heading', 'All Bases');
-			}
 		}
+		for (const group of layout.groups) this.renderGroup(list, group);
+		const label = ungroupedLabel(layout);
+		if (label && layout.all.length > 0) this.createLabel(list, 'views-drawer-heading', label);
 		for (const base of layout.all) this.renderBase(list, base);
 		if (layout.hidden.length > 0) this.renderHidden(list, layout.hidden);
 	}
@@ -154,6 +187,7 @@ export class ViewsView extends ItemView {
 				key: base.key,
 				kind: 'base',
 				placement: base.placement,
+				group: base.group,
 				title: menuTitle(base),
 			},
 			onTap: () => void this.host.openLink(base.key),
@@ -172,31 +206,64 @@ export class ViewsView extends ItemView {
 				key: view.key,
 				kind: 'view',
 				placement: view.placement,
+				group: view.group,
 				title: `${view.view}, in ${view.baseLabel}`,
 			},
 			onTap: () => void this.host.openLink(view.key),
 		});
 	}
 
+	/** A user group. Closed, it shows how many items it holds. Its heading has a menu. */
+	private renderGroup(parent: HTMLElement, group: GroupRow): void {
+		const open = this.disclosure.isOpen(group.name);
+		const children = this.folder(parent, {
+			cls: 'views-drawer-group',
+			title: group.name,
+			open,
+			count: open ? undefined : group.items.length,
+			onToggle: () => this.toggleGroup(group.name),
+			onMenu: (x, y) => showGroupMenu({ x, y }, group.name, this.host, this.disclosure),
+		});
+		if (children) for (const item of group.items) this.renderItem(children, item);
+	}
+
 	private renderHidden(parent: HTMLElement, items: ItemRow[]): void {
-		const group = parent.createDiv({ cls: 'tree-item nav-folder views-drawer-hidden' });
-		const header = group.createDiv({
-			cls: 'tree-item-self is-clickable mod-collapsible nav-folder-title',
+		const children = this.folder(parent, {
+			cls: 'views-drawer-hidden',
+			title: 'Hidden',
+			open: this.hiddenOpen,
+			count: items.length,
+			onToggle: () => this.toggleHidden(),
+		});
+		if (children) for (const item of items) this.renderItem(children, item);
+	}
+
+	/**
+	 * A collapsible section, styled like a folder. Its heading taps to open or close, and holds
+	 * an optional menu. Returns the box for its children when it is open, else null.
+	 */
+	private folder(parent: HTMLElement, options: FolderOptions): HTMLElement | null {
+		const section = parent.createDiv({
+			cls: `tree-item nav-folder views-drawer-folder ${options.cls}`,
+		});
+		const header = section.createDiv({
+			cls: 'tree-item-self is-clickable mod-collapsible nav-folder-title views-drawer-press',
 		});
 		const chevronCls = 'tree-item-icon collapse-icon nav-folder-collapse-indicator';
 		const chevron = header.createDiv({
-			cls: this.hiddenOpen ? chevronCls : `${chevronCls} is-collapsed`,
+			cls: options.open ? chevronCls : `${chevronCls} is-collapsed`,
 		});
 		setIcon(chevron, 'right-triangle');
-		header.createDiv({ cls: 'tree-item-inner nav-folder-title-content', text: 'Hidden' });
-		header
-			.createDiv({ cls: 'tree-item-flair-outer' })
-			.createSpan({ cls: 'tree-item-flair', text: String(items.length) });
-		header.addEventListener('click', () => this.toggleHidden());
+		header.createDiv({ cls: 'tree-item-inner nav-folder-title-content', text: options.title });
+		if (options.count !== undefined) {
+			header
+				.createDiv({ cls: 'tree-item-flair-outer' })
+				.createSpan({ cls: 'tree-item-flair', text: String(options.count) });
+		}
+		bindRow(header, { onTap: options.onToggle, onMenu: options.onMenu });
 
-		if (!this.hiddenOpen) return;
-		const children = group.createDiv({ cls: 'tree-item-children nav-folder-children' });
-		for (const item of items) this.renderItem(children, item);
+		if (!options.open) return null;
+		return section.createDiv({ cls: 'tree-item-children nav-folder-children' });
 	}
 
 	/** The drill-in page for one Base: a back control, the Base, then its visible views. */
@@ -218,7 +285,13 @@ export class ViewsView extends ItemView {
 			name: 'Open base',
 			icon: VIEW_ICON,
 			active: base.path === this.activePath,
-			target: { key: base.key, kind: 'base', placement: base.placement, title: menuTitle(base) },
+			target: {
+				key: base.key,
+				kind: 'base',
+				placement: base.placement,
+				group: base.group,
+				title: menuTitle(base),
+			},
 			onTap: () => void this.host.openLink(base.key),
 		});
 		const views = shownViews(base);
@@ -230,6 +303,7 @@ export class ViewsView extends ItemView {
 					key: view.key,
 					kind: 'view',
 					placement: view.placement,
+					group: view.group,
 					title: `${view.view}, in ${view.baseLabel}`,
 				},
 				onTap: () => void this.host.openLink(view.key),
@@ -253,7 +327,7 @@ export class ViewsView extends ItemView {
 	private createRow(parent: HTMLElement, options: RowOptions): HTMLElement {
 		const item = parent.createDiv({ cls: 'tree-item nav-file' });
 		const row = item.createDiv({
-			cls: 'tree-item-self is-clickable nav-file-title views-drawer-row',
+			cls: 'tree-item-self is-clickable nav-file-title views-drawer-row views-drawer-press',
 		});
 		if (options.target.placement === 'hidden') row.addClass('views-drawer-muted');
 		if (options.active) row.addClass('is-active');

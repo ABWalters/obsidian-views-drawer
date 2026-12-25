@@ -1,5 +1,6 @@
 import { Menu } from 'obsidian';
 import type { Placement } from './drawer-state';
+import { showGroupPicker } from './group-menu';
 import type { ViewsHost } from './views-view';
 
 export interface MenuTarget {
@@ -7,6 +8,8 @@ export interface MenuTarget {
 	key: string;
 	kind: 'base' | 'view';
 	placement: Placement;
+	/** Name of the user group that holds the item, or null. */
+	group: string | null;
 	/** Heading that says which item the menu acts on. */
 	title: string;
 }
@@ -30,6 +33,12 @@ export function showItemMenu(
 			.onClick(() => void host.openLink(target.key, true)),
 	);
 	menu.addSeparator();
+	menu.addItem(item =>
+		item
+			.setTitle('Move to group…')
+			.setIcon('folder-input')
+			.onClick(() => showGroupPicker(position, target, host)),
+	);
 	menu.addItem(item =>
 		item
 			.setTitle(pinned ? 'Unpin' : 'Pin to top')

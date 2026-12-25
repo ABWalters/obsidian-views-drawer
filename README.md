@@ -14,28 +14,48 @@ desktop and on mobile, where the panel appears in the left drawer.
   page for that Base, with its views. Tap a view to open it. **All Bases** goes back to the
   list, where the scroll position is kept.
 - Hold a Base or view (long press on mobile, right-click on desktop) to open Obsidian's menu:
-  **Open in new tab**, **Pin to top** or **Unpin**, and **Hide** or **Unhide**.
+  **Open in new tab**, **Move to group…**, **Pin to top** or **Unpin**, and **Hide** or
+  **Unhide**.
 - **Pinned** lists pinned Bases and views at the top, in the order you pinned them. A pinned
   view also stays in its Base, and shows the Base's name on the right. A pinned Base appears
   only under Pinned.
+- **Your groups** come after Pinned, in the order you set. Tap a group's heading to open or
+  close it. A closed group shows how many items it holds. Hold or right-click its heading to
+  **Rename…**, **Move up**, **Move down**, or **Delete group**. Deleting a group never deletes
+  files: its Bases and views go back to **Other Bases**. Empty groups stay in the list.
+- **Move to group…** lists your groups, with the current one ticked. **New group…** asks for
+  a name and moves the item into it. **Remove from group** puts it back in **Other Bases**.
+  Group names are trimmed, and a name already in use is refused.
+- Items in a group are sorted A to Z. A grouped view shows its Base's name on the right, and
+  stays on its Base's page. While an item is pinned or hidden, it is listed under Pinned or
+  Hidden instead of its group. When you unpin or unhide it, it returns to its group.
+- **Other Bases** holds the Bases that are in no group. Without any groups, the list looks as it
+  did before groups existed.
 - **Hidden (n)** is collapsed at the end. It lists hidden Bases and hidden views. A hidden
   view leaves its Base's page. A hidden Base leaves the list, and so do its views.
 - Each item is pinned, hidden, or neither. Pinning an item unhides it, and hiding it unpins it.
 - The open Base is highlighted.
 - The list updates when Bases are created, renamed, deleted or edited.
-- Pins and hidden items follow Base and folder renames. They are removed when a Base stays
-  deleted for 10 seconds. A file that is deleted and created again, as some sync tools do, keeps
-  its pins.
+- Pins, hidden items and group membership follow Base and folder renames. They are removed when
+  a Base stays deleted for 10 seconds. A file that is deleted and created again, as some sync
+  tools do, keeps its pins and its group.
 - Changes to `data.json` from sync are picked up without a restart.
 - The panel is added to the left sidebar on startup. Use the **Open Views** command to show it again.
 
-Saved data (plugin data, `data.json`) holds two lists of keys:
+Saved data (plugin data, `data.json`) holds two lists of keys, and the groups:
 
 ```json
-{ "pinned": ["Projects/Tasks.base", "Projects/Tasks.base#Today"], "hidden": ["Old.base"] }
+{
+  "pinned": ["Projects/Tasks.base", "Projects/Tasks.base#Today"],
+  "hidden": ["Old.base"],
+  "groups": [{ "name": "Work", "items": ["Projects/Tasks.base", "Notes.base#All"] }]
+}
 ```
 
-A key is a Base path, or a Base path and a view name joined by `#`.
+A key is a Base path, or a Base path and a view name joined by `#`. An item is in at most one
+group. Which groups are open is kept on each device, not in `data.json`.
+
+Update Views Drawer on every device before you create groups.
 
 ## Install with BRAT
 

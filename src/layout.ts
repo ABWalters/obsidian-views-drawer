@@ -3,6 +3,7 @@
 import type { BaseEntry } from './parse';
 // The .ts extension lets `node --test` load this file directly, as the tests do.
 import { type DrawerState, type Placement, itemKey, placementOf } from './drawer-state.ts';
+import { groupOf } from './groups.ts';
 
 /** A Base. Its `key` is its path, which is also the link that opens it. */
 export interface BaseRow {
@@ -11,6 +12,8 @@ export interface BaseRow {
 	path: string;
 	name: string;
 	placement: Placement;
+	/** Name of the user group that holds this Base, or null. */
+	group: string | null;
 	/** Folder text shown after the name, only when another Base has the same name. */
 	hint: string;
 	/** Every named view in file order, including hidden ones. */
@@ -26,11 +29,19 @@ export interface ViewRow {
 	view: string;
 	type: string;
 	placement: Placement;
+	/** Name of the user group that holds this view, or null. */
+	group: string | null;
 	/** The Base's name, with its hint when it has one. Shown in the Pinned and Hidden groups. */
 	baseLabel: string;
 }
 
 export type ItemRow = BaseRow | ViewRow;
+
+/** A user group. Its items are the ones not pinned or hidden, sorted A to Z. */
+export interface GroupRow {
+	name: string;
+	items: ItemRow[];
+}
 
 type NamedBase = Pick<BaseEntry, 'path' | 'name' | 'folder'>;
 
@@ -39,7 +50,9 @@ export interface DrawerLayout {
 	bases: BaseRow[];
 	/** Pinned Bases and views, in the order they were pinned. */
 	pinned: ItemRow[];
-	/** Bases with no placement, in list order. */
+	/** User groups, in the user's order. Empty groups are kept. */
+	groups: GroupRow[];
+	/** Bases with no placement and no group, in list order. */
 	all: BaseRow[];
 	/** Hidden Bases, and hidden views of Bases that are not hidden, in list order. */
 	hidden: ItemRow[];
@@ -51,11 +64,13 @@ export function shownViews(base: BaseRow): ViewRow[] {
 }
 
 /**
- * Builds the three groups. Each item sits in one place only:
+ * Builds the layout. Each item sits in one place only:
  * - a pinned Base is listed under Pinned and nowhere else;
  * - a pinned view is listed under Pinned and also stays in its Base;
  * - a hidden Base leaves the list, and so do its views, which are not listed separately;
- * - a hidden view leaves its Base's drill-in page and appears under Hidden.
+ * - a hidden view leaves its Base's drill-in page and appears under Hidden;
+ * - a grouped Base or view is listed under its group, unless it is pinned or hidden.
+ *   Unpinning or unhiding it returns it to its group.
  */
 export function buildLayout(entries: readonly BaseEntry[], state: DrawerState): DrawerLayout {
 	const hints = hintsFor(entries);
@@ -75,7 +90,15 @@ export function buildLayout(entries: readonly BaseEntry[], state: DrawerState): 
 		pinned.push(row);
 	}
 
-	const all = bases.filter(base => base.placement === 'none');
+	const groups = state.groups.map(group => ({
+		name: group.name,
+		items: group.items
+			.map(key => byKey.get(key))
+			.filter((row): row is ItemRow => isGroupedRow(row, byKey))
+			.sort(byLabel),
+	}));
+
+	const all = bases.filter(base => base.placement === 'none' && base.group === null);
 
 	const hidden: ItemRow[] = [];
 	for (const base of bases) {
@@ -88,7 +111,26 @@ export function buildLayout(entries: readonly BaseEntry[], state: DrawerState): 
 		}
 	}
 
-	return { bases, pinned, all, hidden };
+	return { bases, pinned, groups, all, hidden };
+}
+
+/**
+ * True when a grouped item is listed in its group: it is not pinned or hidden, and its Base
+ * is not hidden.
+ */
+function isGroupedRow(row: ItemRow | undefined, byKey: Map<string, ItemRow>): row is ItemRow {
+	if (!row || row.placement !== 'none') return false;
+	return byKey.get(row.path)?.placement !== 'hidden';
+}
+
+const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+
+function labelOf(row: ItemRow): string {
+	return row.kind === 'base' ? row.name : row.view;
+}
+
+function byLabel(a: ItemRow, b: ItemRow): number {
+	return collator.compare(labelOf(a), labelOf(b));
 }
 
 function baseRow(entry: BaseEntry, state: DrawerState, hint: string): BaseRow {
@@ -100,6 +142,7 @@ function baseRow(entry: BaseEntry, state: DrawerState, hint: string): BaseRow {
 		path,
 		name: entry.name,
 		placement: placementOf(state, path),
+		group: groupOf(state, path),
 		hint,
 		views: [],
 	};
@@ -112,6 +155,7 @@ function baseRow(entry: BaseEntry, state: DrawerState, hint: string): BaseRow {
 			view: view.name,
 			type: view.type,
 			placement: placementOf(state, key),
+			group: groupOf(state, key),
 			baseLabel,
 		};
 	});
